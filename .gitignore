@@ -1,0 +1,28 @@
+# Zig build artifacts
+zig-cache/
+zig-out/
+.zig-cache/
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+mevlog-sqlite-v4.db
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Environment files
+.env
+.env.local
