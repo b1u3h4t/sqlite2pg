@@ -6,6 +6,12 @@ const pg = @import("pg");
 
 pub fn main() !void {
     var gpa = std.heap.GeneralPurposeAllocator(.{}){};
+    defer {
+        const leaked = gpa.deinit();
+        if (leaked == .leak) {
+            std.debug.print("⚠️  检测到内存泄漏！\n", .{});
+        }
+    }
     const allocator = if (builtin.mode == .Debug) gpa.allocator() else std.heap.c_allocator;
 
     std.debug.print("正在初始化SQLite数据库...\n", .{});
@@ -66,7 +72,12 @@ fn migrateEvents(sqlite_db: *sqlite.Db, pg_pool: *pg.Pool, allocator: std.mem.Al
     var iter = try stmt.iteratorAlloc(EventRow, allocator, .{});
     var count: u32 = 0;
 
-    while (try iter.nextAlloc(allocator, .{})) |row| {
+    while (true) {
+        var arena = std.heap.ArenaAllocator.init(allocator);
+        defer arena.deinit();
+
+        const row = (try iter.nextAlloc(arena.allocator(), .{})) orelse break;
+
         // 插入到PostgreSQL
         var insert_result = try pg_pool.query("INSERT INTO events (signature_hash, signature) VALUES ($1, $2)", .{ row.signature_hash, row.signature });
         defer insert_result.deinit();
@@ -99,7 +110,12 @@ fn migrateMethods(sqlite_db: *sqlite.Db, pg_pool: *pg.Pool, allocator: std.mem.A
     var iter = try stmt.iteratorAlloc(MethodRow, allocator, .{});
     var count: u32 = 0;
 
-    while (try iter.nextAlloc(allocator, .{})) |row| {
+    while (true) {
+        var arena = std.heap.ArenaAllocator.init(allocator);
+        defer arena.deinit();
+
+        const row = (try iter.nextAlloc(arena.allocator(), .{})) orelse break;
+
         // 插入到PostgreSQL
         var insert_result = try pg_pool.query("INSERT INTO methods (signature_hash, signature) VALUES ($1, $2)", .{ row.signature_hash, row.signature });
         defer insert_result.deinit();
@@ -136,7 +152,12 @@ fn migrateChains(sqlite_db: *sqlite.Db, pg_pool: *pg.Pool, allocator: std.mem.Al
     var iter = try stmt.iteratorAlloc(ChainRow, allocator, .{});
     var count: u32 = 0;
 
-    while (try iter.nextAlloc(allocator, .{})) |row| {
+    while (true) {
+        var arena = std.heap.ArenaAllocator.init(allocator);
+        defer arena.deinit();
+
+        const row = (try iter.nextAlloc(arena.allocator(), .{})) orelse break;
+
         // 插入到PostgreSQL
         var insert_result = try pg_pool.query("INSERT INTO chains (id, name, explorer_url, currency_symbol, chainlink_oracle, uniswap_v2_pool) VALUES ($1, $2, $3, $4, $5, $6)", .{ row.id, row.name, row.explorer_url, row.currency_symbol, row.chainlink_oracle, row.uniswap_v2_pool });
         defer insert_result.deinit();
